@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>SafeSteps prototype</title>
+<meta name="claude:search" content="Clickable prototype of SafeSteps, a mobile-style personal safety app. Tap a large SOS button, confirm, share location with permission, and watch an honest delivery status. Also has trusted contacts, a journey check-in timer, helpline numbers and alert history. Similar to women's safety and panic button apps.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one phone-width column, header + scrolling view + bottom tab bar.
+   Palette: navy ink, trust blue, alarm red, calm green. */
+:root{
+  --bg:#eef1f7; --card:#ffffff; --ink:#0e1d3c; --muted:#5b6785; --line:#d9deeb;
+  --brand:#1f4fb5; --brand-soft:#e3ebfb;
+  --danger:#d3283d; --danger-ink:#ffffff; --danger-soft:#fde7ea;
+  --ok:#17794f; --ok-soft:#dff3e8; --warn:#8a5a00; --warn-soft:#fff0cf;
+  --shadow:0 1px 2px rgba(14,29,60,.06),0 6px 18px rgba(14,29,60,.06);
+  --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-head:"Space Grotesk","Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0b1326; --card:#14203b; --ink:#e8edf9; --muted:#9aa7c7; --line:#27365a;
+  --brand:#7aa2ff; --brand-soft:#1b2b52;
+  --danger:#ff5468; --danger-ink:#1a0509; --danger-soft:#3a1620;
+  --ok:#4cd08f; --ok-soft:#12372a; --warn:#f2c35a; --warn-soft:#3b2f10;
+  --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1326; --card:#14203b; --ink:#e8edf9; --muted:#9aa7c7; --line:#27365a;
+  --brand:#7aa2ff; --brand-soft:#1b2b52;
+  --danger:#ff5468; --danger-ink:#1a0509; --danger-soft:#3a1620;
+  --ok:#4cd08f; --ok-soft:#12372a; --warn:#f2c35a; --warn-soft:#3b2f10;
+  --shadow:none; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0;margin:0}
+h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+
+.app{max-width:440px;margin:0 auto;height:100%;display:flex;flex-direction:column;min-height:0}
+header.top{display:flex;align-items:center;gap:10px;padding:14px 0 10px}
+.logo{width:36px;height:36px;flex:none}
+.top h1{font-size:20px;letter-spacing:-.01em}
+.top .sub{font-size:12.5px;color:var(--muted)}
+.top .spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--brand-soft);color:var(--brand);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.bad{background:var(--danger-soft);color:var(--danger)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+
+main{flex:1;min-height:0;overflow-y:auto;padding:4px 2px 18px}
+section.view{display:none;flex-direction:column;gap:14px}
+section.view.on{display:flex}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
+.card h2{font-size:16px;margin-bottom:6px}
+.muted{color:var(--muted)} .small{font-size:13px}
+
+/* SOS */
+.sos-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0 6px}
+.sos{width:196px;height:196px;border-radius:50%;border:0;background:var(--danger);color:var(--danger-ink);
+  font-family:var(--font-head);font-weight:700;font-size:44px;letter-spacing:.04em;
+  box-shadow:0 0 0 10px var(--danger-soft),0 10px 30px rgba(211,40,61,.35);display:grid;place-items:center;line-height:1}
+.sos small{display:block;font-family:var(--font-body);font-size:13px;font-weight:500;letter-spacing:0;margin-top:6px;opacity:.9}
+.sos:active{transform:scale(.97)}
+@media (prefers-reduced-motion:no-preference){.sos{animation:ring 2.6s ease-in-out infinite}}
+@keyframes ring{0%,100%{box-shadow:0 0 0 10px var(--danger-soft),0 10px 30px rgba(211,40,61,.35)}50%{box-shadow:0 0 0 18px transparent,0 10px 30px rgba(211,40,61,.35)}}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 14px;font-weight:600;min-height:44px}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#0b1326}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.primary{color:#0b1326}}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:var(--danger-ink)}
+.btn.block{width:100%}
+.btn.small{min-height:36px;padding:6px 12px;font-size:13px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quick .btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font-weight:600}
+.quick .btn span{font-weight:400;color:var(--muted);font-size:12.5px}
+
+details.demo summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between}
+details.demo summary::-webkit-details-marker{display:none}
+.demo-grid{display:grid;gap:10px;margin-top:10px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+select,input[type=text],input[type=tel]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+
+/* lists */
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:700;flex:none}
+.grow{flex:1;min-width:0}
+#alHand .item{flex-wrap:wrap}#alHand .grow{flex-basis:100%}
+.item .name{font-weight:600;overflow-wrap:anywhere}
+.num{font-variant-numeric:tabular-nums}
+.helpnum{font-family:var(--font-head);font-weight:700;font-size:24px;min-width:62px;color:var(--danger)}
+.err{color:var(--danger);font-size:13px;min-height:18px}
+
+/* timer */
+.clock{font-family:var(--font-head);font-weight:700;font-size:54px;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.02em;padding:6px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-weight:600;min-height:40px}
+.chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+:root[data-theme="dark"] .chip[aria-pressed="true"]{color:#0b1326}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chip[aria-pressed="true"]{color:#0b1326}}
+
+/* alert timeline */
+.steps{display:flex;flex-direction:column;gap:12px}
+.step{display:flex;gap:12px}
+.dot{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--line);color:var(--muted)}
+.dot.done{background:var(--ok);color:#fff} .dot.fail{background:var(--danger);color:#fff} .dot.run{background:var(--brand);color:#fff}
+:root[data-theme="dark"] .dot.done,:root[data-theme="dark"] .dot.run{color:#0b1326}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .dot.done,:root:not([data-theme="light"]) .dot.run{color:#0b1326}}
+.msg{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:13px;overflow-wrap:anywhere}
+.banner{border-radius:12px;padding:12px 14px;font-weight:600}
+.banner.ok{background:var(--ok-soft);color:var(--ok)} .banner.bad{background:var(--danger-soft);color:var(--danger)}
+.banner.warn{background:var(--warn-soft);color:var(--warn)} .banner.info{background:var(--brand-soft);color:var(--brand)}
+
+/* nav */
+nav.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;border-top:1px solid var(--line);background:var(--bg);
+  padding:6px 0 max(6px,env(safe-area-inset-bottom,0px))}
+nav.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted);padding:6px 2px;border-radius:10px;min-height:48px}
+nav.tabs button[aria-current="page"]{color:var(--brand);background:var(--brand-soft)}
+nav.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* sheet + toast */
+.scrim{position:fixed;inset:0;background:rgba(7,14,31,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{width:100%;max-width:440px;background:var(--card);border-radius:20px 20px 0 0;padding:20px 18px max(20px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
+.sheet h2{font-size:20px}
+.toggle{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.toggle input{width:22px;height:22px;margin-top:2px;accent-color:var(--brand)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:600;font-size:14px;z-index:30;max-width:90vw;text-align:center}
+</style>
+
+<div class="app">
+  <header class="top">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 6 10v13c0 11 7.5 18.5 18 22 10.5-3.500 18-11 18-22V10z" fill="var(--brand)"/><circle cx="24" cy="20" r="6.500" fill="#fff"/><path d="M24 36c-5-5.500-8-9-8-12.500h16C32 27 29 30.500 24 36z" fill="#fff"/><circle cx="24" cy="20" r="2.500" fill="var(--brand)"/></svg>
+    <div><h1>SafeSteps</h1><div class="sub">Your safety, one tap away</div></div>
+    <div class="spacer"></div>
+    <span class="pill" id="contactPill">0 contacts</span>
+  </header>
+
+  <main id="main">
+    <!-- HOME -->
+    <section class="view" id="v-home" aria-label="Home">
+      <div class="sos-wrap">
+        <button class="sos" id="sosBtn" aria-label="Send SOS emergency alert"><span>SOS<small>Tap to alert contacts</small></span></button>
+        <div class="muted small" style="text-align:center;max-width:300px">You will be asked to confirm before anything is sent.</div>
+      </div>
+      <div class="quick">
+        <button class="btn" data-go="checkin">Start a journey<span>Check-in timer</span></button>
+        <button class="btn" data-go="help">Helplines<span>112, 1091 and more</span></button>
+      </div>
+      <details class="card demo">
+        <summary><span>Demo controls</span><span class="pill warn">For testing</span></summary>
+        <div class="demo-grid">
+          <label class="f">Location source
+            <select id="locMode">
+              <option value="sim-allow">Simulated: permission allowed</option>
+              <option value="sim-deny">Simulated: permission denied</option>
+              <option value="device">This device's real GPS</option>
+            </select></label>
+          <label class="f">Network
+            <select id="netMode"><option value="on">Online</option><option value="off">Offline</option></select></label>
+          <div class="muted small">Delivery here uses a simulated service. The "Open in SMS" buttons hand the message to your phone's own app, and SafeSteps cannot confirm those.</div>
+        </div>
+      </details>
+    </section>
+
+    <!-- CONTACTS -->
+    <section class="view" id="v-contacts" aria-label="Trusted contacts">
+      <div class="card">
+        <h2>Trusted contacts</h2>
+        <div class="muted small">Only these people receive your alert. Add them before you need them.</div>
+      </div>
+      <div class="list" id="contactList"></div>
+      <form class="card" id="contactForm" novalidate>
+        <h2>Add a contact</h2>
+        <div class="demo-grid">
+          <label class="f" for="cName">Name<input type="text" id="cName" autocomplete="off" placeholder="e.g. Aunt Meera"></label>
+          <label class="f" for="cPhone">Mobile number<input type="tel" id="cPhone" inputmode="numeric" autocomplete="off" placeholder="10-digit number"></label>
+          <label class="f" for="cRel">Relationship (optional)<input type="text" id="cRel" autocomplete="off" placeholder="e.g. Family"></label>
+          <div class="err" id="cErr" role="alert"></div>
+          <button class="btn primary block" type="submit">Save contact</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- CHECK-IN -->
+    <section class="view" id="v-checkin" aria-label="Journey check-in">
+      <div class="card" id="ciSetup">
+        <h2>Journey check-in</h2>
+        <div class="muted small" style="margin-bottom:12px">Start a timer for your trip. If you do not tap "I'm safe" before it ends, SafeSteps prepares an alert after a 10-second warning.</div>
+        <div class="chips" id="ciChips" role="group" aria-label="Trip length">
+          <button class="chip" data-min="0.1667" aria-pressed="false">10 sec (demo)</button>
+          <button class="chip" data-min="15" aria-pressed="false">15 min</button>
+          <button class="chip" data-min="30" aria-pressed="true">30 min</button>
+          <button class="chip" data-min="60" aria-pressed="false">60 min</button>
+        </div>
+        <label class="f" for="ciDest" style="margin:14px 0">Where to? (optional)<input type="text" id="ciDest" autocomplete="off" placeholder="e.g. Hostel, Yelahanka"></label>
+        <button class="btn primary block" id="ciStart">Start journey</button>
+      </div>
+      <div class="card" id="ciActive" hidden>
+        <h2 id="ciTitle">Journey in progress</h2>
+        <div class="clock" id="ciClock" role="timer" aria-live="off">30:00</div>
+        <div class="muted small" id="ciNote" style="text-align:center;margin-bottom:12px"></div>
+        <div class="row"><button class="btn primary" style="flex:1" id="ciSafe">I'm safe</button><button class="btn danger" style="flex:1" id="ciSOS">SOS now</button></div>
+      </div>
+    </section>
+
+    <!-- HELPLINES -->
+    <section class="view" id="v-help" aria-label="Helplines">
+      <div class="card"><h2>Emergency helplines</h2><div class="muted small">Numbers for India. Confirm them against the official 112 and Ministry of Women and Child Development pages before relying on them.</div></div>
+      <div class="list" id="helpList"></div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="view" id="v-history" aria-label="Alert history">
+      <div class="card"><h2>Alert history</h2><div class="muted small">A record of alerts started on this device.</div></div>
+      <div class="list" id="histList"></div>
+      <button class="btn block" id="histClear">Clear history</button>
+    </section>
+
+    <!-- ALERT STATUS -->
+    <section class="view" id="v-alert" aria-label="Alert status">
+      <div class="card">
+        <h2 id="alTitle">Alert in progress</h2>
+        <div class="steps" id="alSteps" style="margin-top:12px"></div>
+      </div>
+      <div id="alBanner"></div>
+      <div class="card" id="alMsgCard" hidden>
+        <h2>Message</h2>
+        <div class="msg num" id="alMsg"></div>
+        <div class="list" id="alHand" style="margin-top:12px"></div>
+      </div>
+      <div class="row"><button class="btn primary" style="flex:1" id="alDone">I'm safe, close</button><button class="btn" style="flex:1" data-go="help">Helplines</button></div>
+    </section>
+  </main>
+
+  <nav class="tabs" aria-label="Main">
+    <button data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 10v10h14V10"/></svg>Home</button>
+    <button data-go="contacts"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.500 3-6 6.500-6s6.500 2.500 6.500 6M16 4.500a3.500 3.500 0 0 1 0 7M18 14c2.200.8 3.500 2.800 3.500 6"/></svg>Contacts</button>
+    <button data-go="checkin"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 8.500V13l3 2M9 2.500h6"/></svg>Check-in</button>
+    <button data-go="help"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>Helplines</button>
+    <button data-go="history"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></svg>History</button>
+  </nav>
+</div>
+
+<div class="scrim" id="confirmScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
+    <h2 id="cfTitle">Send emergency alert?</h2>
+    <div class="muted" id="cfWho"></div>
+    <label class="toggle"><input type="checkbox" id="cfLoc" checked><span><b>Share my location</b><br><span class="muted small">Adds a map link to the message. If you turn this off, the alert still goes out and says your location is unavailable.</span></span></label>
+    <div class="row"><button class="btn" style="flex:1" id="cfCancel">Cancel</button><button class="btn danger" style="flex:1.4" id="cfSend">Send alert</button></div>
+  </div>
+</div>
+
+<div class="scrim" id="missScrim" hidden>
+  <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="msTitle">
+    <h2 id="msTitle">You missed your check-in</h2>
+    <div class="muted">An alert will be prepared for your trusted contacts in <b class="num" id="msCount">10</b> seconds unless you confirm you are safe.</div>
+    <div class="row"><button class="btn primary" style="flex:1" id="msSafe">I'm safe</button><button class="btn danger" style="flex:1" id="msNow">Send now</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+/* =====================================================================
+   SafeSteps - core logic (plain JavaScript, no libraries)
+   Pure functions: they take inputs and return results, so they can be
+   tested in Node and reused by the web interface.
+   ===================================================================== */
+const SafeSteps = (() => {
+  const MAX_CONTACTS = 5;
+
+  /* ---- 1. Contact validation ---------------------------------------- */
+  // Accepts a name and an Indian mobile number (optionally with +91).
+  function validateContact(name, phone) {
+    const cleanName = (name || "").trim();
+    const digits = (phone || "").replace(/[\s-]/g, "").replace(/^\+?91(?=\d{10}$)/, "");
+    if (!cleanName) return { ok: false, error: "Enter a name." };
+    if (!/^[6-9]\d{9}$/.test(digits)) {
+      return { ok: false, error: "Enter a valid 10-digit mobile number." };
+    }
+    return { ok: true, contact: { name: cleanName, phone: digits } };
+  }
+
+  // Adds a contact to the list (returns a new list; never changes the old one).
+  function addContact(list, name, phone, relation) {
+    const check = validateContact(name, phone);
+    if (!check.ok) return { ok: false, list, error: check.error };
+    if (list.length >= MAX_CONTACTS) {
+      return { ok: false, list, error: "You can add up to " + MAX_CONTACTS + " trusted contacts." };
+    }
+    if (list.some(c => c.phone === check.contact.phone)) {
+      return { ok: false, list, error: "This number is already in your list." };
+    }
+    const contact = { ...check.contact, relation: (relation || "").trim() };
+    return { ok: true, list: [...list, contact], error: null };
+  }
+
+  /* ---- 2. Location helpers ------------------------------------------ */
+  function mapLink(loc) {
+    return "https://maps.google.com/?q=" + loc.lat.toFixed(5) + "," + loc.lng.toFixed(5);
+  }
+
+  /* ---- 3. Alert message --------------------------------------------- */
+  // The map link is added ONLY if a location is supplied.
+  function prepareSOSMessage({ location = null, timeText = "", reason = "sos" } = {}) {
+    let msg = "EMERGENCY: I need help. Please contact me now.";
+    if (reason === "checkin") msg += " I missed my safety check-in.";
+    msg += location ? " My location: " + mapLink(location) : " My location is unavailable.";
+    if (timeText) msg += " (Sent " + timeText + " via SafeSteps)";
+    return msg;
+  }
+
+  // Decides what happens when the user taps SOS.
+  //   cancelled      -> user did not confirm, nothing is prepared
+  //   needs_setup    -> no trusted contacts yet
+  //   ready_to_send  -> message prepared for every contact
+  function createAlert({ confirmed, contacts, locationPermission, location, timeText, reason }) {
+    if (!confirmed) {
+      return { status: "cancelled", message: "Alert was not activated.", recipients: [] };
+    }
+    if (!contacts || contacts.length === 0) {
+      return { status: "needs_setup", message: "Add at least one trusted contact first.", recipients: [] };
+    }
+    const shared = locationPermission && location ? location : null;
+    return {
+      status: "ready_to_send",
+      message: prepareSOSMessage({ location: shared, timeText, reason }),
+      recipients: contacts,
+      locationShared: shared !== null,
+    };
+  }
+
+  /* ---- 4. Honest delivery status ------------------------------------ */
+  // "sent" is reported only when the service confirms delivery.
+  // With no network there is no confirmation, so the result is "failed".
+  function resolveDelivery(alert, { online }) {
+    return alert.recipients.map(c => ({
+      name: c.name,
+      result: online ? "confirmed" : "failed",
+    }));
+  }
+
+  function summarizeStatus(results) {
+    if (results.length === 0) return "none";
+    if (results.some(r => r.result === "pending")) return "pending";
+    if (results.every(r => r.result === "confirmed")) return "sent";
+    if (results.every(r => r.result === "failed")) return "failed";
+    return "partial";
+  }
+
+  /* ---- 5. Journey check-in timer ------------------------------------ */
+  function checkinState(deadlineMs, nowMs, markedSafe) {
+    if (markedSafe) return "safe";
+    return nowMs >= deadlineMs ? "overdue" : "active";
+  }
+  function formatClock(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+
+  /* ---- 6. Hand-off links (open the phone's own apps) ---------------- */
+  function smsLink(phone, body) {
+    return "sms:+91" + phone + "?body=" + encodeURIComponent(body);
+  }
+  function whatsappLink(phone, body) {
+    return "https://wa.me/91" + phone + "?text=" + encodeURIComponent(body);
+  }
+
+  /* ---- 7. Emergency helplines (India) ------------------------------- */
+  const HELPLINES = [
+    { number: "112",  name: "National Emergency Number", note: "Police, fire and ambulance" },
+    { number: "1091", name: "Women Helpline",            note: "Help for women in distress" },
+    { number: "181",  name: "Mahila Helpline",           note: "Support and counselling" },
+    { number: "100",  name: "Police",                    note: "Direct police control room" },
+    { number: "108",  name: "Ambulance",                 note: "Emergency medical help" },
+  ];
+
+  return { validateContact, addContact, mapLink, prepareSOSMessage, createAlert,
+           resolveDelivery, summarizeStatus, checkinState, formatClock,
+           smsLink, whatsappLink, HELPLINES, MAX_CONTACTS };
+})();
+
+if (typeof module !== "undefined") module.exports = SafeSteps;
+
+</script>
+
+<script>
+/* ===================== SafeSteps interface ===================== */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+  /* ---- storage (optional; the app works without it) ---- */
+  const store = {
+    get(k, fallback) { try { const v = localStorage.getItem("safesteps." + k); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } },
+    set(k, v) { try { localStorage.setItem("safesteps." + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const state = {
+    contacts: store.get("contacts", [
+      { name: "Mother (example)", phone: "9876500001", relation: "Family" },
+      { name: "Roommate (example)", phone: "9876500002", relation: "Friend" }]),
+    history: store.get("history", []),
+    checkin: null, ciTimer: null, missTimer: null, ciMin: 30, alertRun: 0
+  };
+
+  /* ---- navigation ---- */
+  const VIEWS = ["home","contacts","checkin","help","history","alert"];
+  function go(name) {
+    if (!VIEWS.includes(name)) name = "home";
+    VIEWS.forEach(v => $("v-" + v).classList.toggle("on", v === name));
+    document.querySelectorAll("nav.tabs button").forEach(b => {
+      if (b.dataset.go === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    $("main").scrollTop = 0;
+    if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-go]"); if (t) go(t.dataset.go);
+  });
+  window.addEventListener("hashchange", () => go(location.hash.slice(1)));
+
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.id); toast.id = setTimeout(() => { t.hidden = true; }, 2600);
+  }
+
+  /* ---- contacts ---- */
+  function renderContacts() {
+    $("contactPill").textContent = state.contacts.length + (state.contacts.length === 1 ? " contact" : " contacts");
+    $("contactPill").className = "pill" + (state.contacts.length ? " ok" : " bad");
+    $("contactList").innerHTML = state.contacts.length ? state.contacts.map((c, i) =>
+      `<div class="item"><div class="avatar">${esc(c.name[0].toUpperCase())}</div>
+        <div class="grow"><div class="name">${esc(c.name)}</div><div class="muted small num">+91 ${esc(c.phone)}${c.relation ? " · " + esc(c.relation) : ""}</div></div>
+        <button class="btn small" data-del="${i}" aria-label="Remove ${esc(c.name)}">Remove</button></div>`).join("")
+      : `<div class="card muted">No trusted contacts yet. Add one below so SOS has someone to alert.</div>`;
+  }
+  $("contactList").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-del]"); if (!b) return;
+    state.contacts.splice(+b.dataset.del, 1); store.set("contacts", state.contacts); renderContacts(); toast("Contact removed");
+  });
+  $("contactForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const r = SafeSteps.addContact(state.contacts, $("cName").value, $("cPhone").value, $("cRel").value);
+    $("cErr").textContent = r.error || "";
+    if (!r.ok) return;
+    state.contacts = r.list; store.set("contacts", state.contacts);
+    $("cName").value = $("cPhone").value = $("cRel").value = "";
+    renderContacts(); toast("Contact saved");
+  });
+
+  /* ---- helplines ---- */
+  $("helpList").innerHTML = SafeSteps.HELPLINES.map(h =>
+    `<div class="item"><div class="helpnum num">${h.number}</div><div class="grow"><div class="name">${esc(h.name)}</div><div class="muted small">${esc(h.note)}</div></div>
+     <a class="btn small" href="tel:${h.number}" style="text-decoration:none">Call</a></div>`).join("");
+
+  /* ---- history ---- */
+  const STATUS_PILL = { sent: ["ok", "Delivered"], failed: ["bad", "Not delivered"], pending: ["warn", "Pending"], partial: ["warn", "Partly delivered"], none: ["bad", "No contacts"] };
+  function renderHistory() {
+    $("histList").innerHTML = state.history.length ? state.history.map(h => {
+      const p = STATUS_PILL[h.status] || ["", h.status];
+      return `<div class="item"><div class="grow"><div class="name num">${esc(h.time)}</div>
+        <div class="muted small">${h.reason === "checkin" ? "Missed check-in" : "SOS"} · ${h.contacts} contact${h.contacts === 1 ? "" : "s"} · location ${h.location ? "shared" : "not shared"}</div></div>
+        <span class="pill ${p[0]}">${p[1]}</span></div>`; }).join("")
+      : `<div class="card muted">No alerts yet. Alerts you start will be listed here.</div>`;
+  }
+  $("histClear").addEventListener("click", () => { state.history = []; store.set("history", []); renderHistory(); toast("History cleared"); });
+
+  /* ---- location (real or simulated) ---- */
+  function getLocation(mode) {
+    if (mode === "sim-allow") return Promise.resolve({ location: { lat: 13.1147, lng: 77.6339 }, note: "Simulated location used (demo)." });
+    if (mode === "sim-deny") return Promise.resolve({ location: null, note: "Permission denied. Sending without location." });
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) return resolve({ location: null, note: "This device cannot provide location." });
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ location: { lat: p.coords.latitude, lng: p.coords.longitude }, note: "Location found." }),
+        () => resolve({ location: null, note: "Location unavailable or permission denied. Sending without it." }),
+        { timeout: 8000, maximumAge: 30000 });
+    });
+  }
+
+  /* ---- SOS flow ---- */
+  function timeText() {
+    return new Date().toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+  }
+  $("sosBtn").addEventListener("click", () => {
+    // Pre-check with the same logic used for a real alert.
+    if (SafeSteps.createAlert({ confirmed: true, contacts: state.contacts }).status === "needs_setup") {
+      toast("Add a trusted contact first"); go("contacts"); return;
+    }
+    const n = state.contacts.length;
+    $("cfWho").textContent = "Your alert goes to " + n + " trusted contact" + (n === 1 ? "" : "s") + ": " + state.contacts.map(c => c.name).join(", ") + ".";
+    $("confirmScrim").hidden = false; $("cfSend").focus();
+  });
+  $("cfCancel").addEventListener("click", () => {
+    $("confirmScrim").hidden = true;
+    const r = SafeSteps.createAlert({ confirmed: false, contacts: state.contacts });
+    toast(r.message + " Nothing was sent.");
+  });
+  $("cfSend").addEventListener("click", () => { $("confirmScrim").hidden = true; runAlert({ reason: "sos", shareLocation: $("cfLoc").checked }); });
+
+  const step = (cls, sym, title, detail) => `<div class="step"><div class="dot ${cls}">${sym}</div><div><div style="font-weight:600">${title}</div><div class="muted small">${detail}</div></div></div>`;
+
+  async function runAlert({ reason, shareLocation }) {
+    const run = ++state.alertRun;
+    go("alert");
+    $("alMsgCard").hidden = true; $("alBanner").innerHTML = ""; $("alTitle").textContent = "Alert in progress";
+    const steps = [step("done", "✓", "SOS confirmed", reason === "checkin" ? "Triggered by a missed check-in." : "You confirmed the alert.")];
+    const draw = () => { $("alSteps").innerHTML = steps.join(""); };
+    steps.push(step("run", "…", "Location", shareLocation ? "Requesting location with your permission." : "You chose not to share location.")); draw();
+
+    let loc = null, note = "Location not shared.";
+    if (shareLocation) { const r = await getLocation($("locMode").value); loc = r.location; note = r.note; }
+    if (run !== state.alertRun) return;
+    steps[1] = step(loc ? "done" : "fail", loc ? "✓" : "!", "Location", loc ? "Location found. A map link will be added." : note + " The alert will say location is unavailable."); draw();
+
+    const alert = SafeSteps.createAlert({ confirmed: true, contacts: state.contacts, locationPermission: shareLocation, location: loc, timeText: timeText(), reason });
+    steps.push(step("run", "…", "Sending to " + alert.recipients.length + " contact" + (alert.recipients.length === 1 ? "" : "s"), "Waiting for the service to confirm delivery. Status: pending.")); draw();
+    $("alMsg").textContent = alert.message; $("alMsgCard").hidden = false;
+    $("alHand").innerHTML = '<div class="muted small">Or send it yourself. Your phone\'s own app opens; SafeSteps cannot confirm those messages.</div>' +
+      alert.recipients.map(c => `<div class="item"><div class="grow"><div class="name">${esc(c.name)}</div></div>
+        <a class="btn small" href="${SafeSteps.smsLink(c.phone, alert.message)}" style="text-decoration:none">Open in SMS</a>
+        <a class="btn small" href="${SafeSteps.whatsappLink(c.phone, alert.message)}" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp</a></div>`).join("");
+
+    await sleep(1800); if (run !== state.alertRun) return;
+    const results = SafeSteps.resolveDelivery(alert, { online: $("netMode").value === "on" });
+    const summary = SafeSteps.summarizeStatus(results);
+    const okDelivery = summary === "sent";
+    steps[2] = step(okDelivery ? "done" : "fail", okDelivery ? "✓" : "!", okDelivery ? "Delivered" : "Not delivered",
+      results.map(r => esc(r.name) + ": " + (r.result === "confirmed" ? "confirmed" : "failed")).join(" · ")); draw();
+    $("alTitle").textContent = okDelivery ? "Alert delivered" : "Alert not delivered";
+    $("alBanner").innerHTML = okDelivery
+      ? `<div class="banner ok">Sent. The service confirmed delivery to every contact. Help is not guaranteed, so call 112 if you are in danger.</div>`
+      : `<div class="banner bad">Not delivered. SafeSteps shows "sent" only after confirmation. Use the buttons below to message your contacts yourself, or call 112.</div>`;
+
+    state.history.unshift({ time: timeText(), status: summary, reason, contacts: alert.recipients.length, location: alert.locationShared });
+    state.history = state.history.slice(0, 20); store.set("history", state.history); renderHistory();
+  }
+  $("alDone").addEventListener("click", () => { state.alertRun++; go("home"); });
+
+  /* ---- journey check-in ---- */
+  document.getElementById("ciChips").addEventListener("click", (e) => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    document.querySelectorAll("#ciChips .chip").forEach(x => x.setAttribute("aria-pressed", x === c ? "true" : "false"));
+    state.ciMin = parseFloat(c.dataset.min);
+  });
+  function showCheckin(active) { $("ciSetup").hidden = active; $("ciActive").hidden = !active; }
+  $("ciStart").addEventListener("click", () => {
+    const dest = $("ciDest").value.trim();
+    state.checkin = { deadline: Date.now() + state.ciMin * 60000, safe: false, dest };
+    $("ciTitle").textContent = dest ? "On the way to " + dest : "Journey in progress";
+    $("ciNote").textContent = "Tap I'm safe when you arrive.";
+    showCheckin(true); tickCheckin(); clearInterval(state.ciTimer); state.ciTimer = setInterval(tickCheckin, 250);
+  });
+  function tickCheckin() {
+    const c = state.checkin; if (!c) return;
+    const st = SafeSteps.checkinState(c.deadline, Date.now(), c.safe);
+    $("ciClock").textContent = SafeSteps.formatClock(c.deadline - Date.now());
+    if (st === "overdue") { clearInterval(state.ciTimer); missedCheckin(); }
+  }
+  function endCheckin(msg) { clearInterval(state.ciTimer); clearInterval(state.missTimer); state.checkin = null; $("missScrim").hidden = true; showCheckin(false); if (msg) toast(msg); }
+  $("ciSafe").addEventListener("click", () => { state.checkin.safe = true; endCheckin("Journey ended. Glad you are safe."); });
+  $("ciSOS").addEventListener("click", () => { endCheckin(); $("sosBtn").click(); });
+  function missedCheckin() {
+    let left = 10; $("msCount").textContent = left; $("missScrim").hidden = false; $("msSafe").focus();
+    clearInterval(state.missTimer);
+    state.missTimer = setInterval(() => {
+      left--; $("msCount").textContent = Math.max(left, 0);
+      if (left <= 0) { clearInterval(state.missTimer); fireMissed(); }
+    }, 1000);
+  }
+  function fireMissed() {
+    endCheckin();
+    if (SafeSteps.createAlert({ confirmed: true, contacts: state.contacts }).status === "needs_setup") { toast("Add a trusted contact first"); go("contacts"); return; }
+    runAlert({ reason: "checkin", shareLocation: true });
+  }
+  $("msSafe").addEventListener("click", () => endCheckin("Check-in cancelled. Glad you are safe."));
+  $("msNow").addEventListener("click", () => { clearInterval(state.missTimer); fireMissed(); });
+
+  /* ---- start ---- */
+  renderContacts(); renderHistory();
+  go(location.hash.slice(1) || "home");
+})();
+</script>
+
+</body></html>
