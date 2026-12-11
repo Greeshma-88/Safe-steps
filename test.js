@@ -1,0 +1,22 @@
+const S = require("./logic.js");
+const contacts = [{name:"Mother",phone:"9876500001"},{name:"Roommate",phone:"9876500002"}];
+const loc = {lat:13.1147, lng:77.6339};
+const T = "11 Dec 2026, 21:30";
+const rows = [];
+function row(name, alert){ rows.push([name, alert.status, alert.message]); }
+row("1. SOS confirmed, location allowed", S.createAlert({confirmed:true,contacts,locationPermission:true,location:loc,timeText:T}));
+row("2. SOS confirmed, location denied",  S.createAlert({confirmed:true,contacts,locationPermission:false,location:null,timeText:T}));
+row("3. SOS cancelled",                   S.createAlert({confirmed:false,contacts,locationPermission:true,location:loc}));
+row("4. No trusted contacts",             S.createAlert({confirmed:true,contacts:[],locationPermission:true,location:loc}));
+for (const r of rows) console.log(r[0].padEnd(40), "|", r[1].padEnd(14), "|", r[2]);
+console.log("\n-- delivery --");
+const a = S.createAlert({confirmed:true,contacts,locationPermission:true,location:loc,timeText:T});
+console.log("Online :", S.summarizeStatus(S.resolveDelivery(a,{online:true})));
+console.log("Offline:", S.summarizeStatus(S.resolveDelivery(a,{online:false})));
+console.log("\n-- contact validation --");
+console.log(JSON.stringify(S.validateContact("Asha","98765 43210")));
+console.log(JSON.stringify(S.validateContact("","9876543210")));
+console.log(JSON.stringify(S.validateContact("Asha","12345")));
+console.log(JSON.stringify(S.addContact(contacts,"Dup","9876500001","")).slice(0,90));
+console.log("\n-- check-in --");
+console.log(S.checkinState(1000,500,false), S.checkinState(1000,1500,false), S.checkinState(1000,1500,true), S.formatClock(90000));
